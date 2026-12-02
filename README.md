@@ -83,4 +83,9 @@ To verify a change, check desktop and mobile layouts, keyboard navigation, the
 FAQ disclosures, replay controls, and that every early access link opens the
 configured form. CI builds the production container, checks that Caddy serves
 the page and every asset byte for byte, and validates the HTML; run the same
-validation locally with `npx html-validate index.html`.
+validation locally with `npx html-validate index.html`. Browser tests
+([`tests/site.spec.mjs`](tests/site.spec.mjs)) load the page in desktop and phone
+Chromium and fail on console errors, broken requests, serious accessibility
+violations (axe), dead in-page links, signup links that miss the configured form,
+a broken replay control or sideways scrolling; run them with `npm ci`,
+`npx playwright install chromium` and `npm test`.
