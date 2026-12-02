@@ -1,0 +1,16 @@
+{
+  "name": "vantage-website",
+  "private": true,
+  "description": "Vantage landing page: static HTML, CSS and JavaScript served by Caddy.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "validate": "html-validate index.html",
+    "check": "html-validate index.html && node --check script.js && node --check config.js"
+  },
+  "devDependencies": {
+    "html-validate": "11.24.0"
+  }
+}

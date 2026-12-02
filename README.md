@@ -1,15 +1,23 @@
 # Vantage landing page
 
-A standalone, responsive website for Vantage. Plain HTML, CSS, and JavaScript;
-there is no package install or build step. Fonts are served locally, with their
-SIL Open Font Licenses in `assets/fonts/`.
+[![CI](https://github.com/nebula-vantage/website/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nebula-vantage/website/actions/workflows/ci.yml?query=branch%3Amain)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+The website at <https://vantage-landing.fly.dev>: a standalone, responsive page
+for [Vantage](https://github.com/nebula-vantage/vantage). Plain HTML, CSS, and
+JavaScript; there is no package install or build step. Fonts are served locally,
+with their SIL Open Font Licenses in `assets/fonts/`.
+
+This repository was split out of `site/` in
+[nebula-vantage/vantage](https://github.com/nebula-vantage/vantage) with its
+history; commit messages link the original pull requests there.
 
 ## Preview
 
 From the repository root:
 
 ```sh
-python3 -m http.server 4173 --bind 127.0.0.1 --directory site
+python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
 Open <http://localhost:4173>. The page can also be hosted under a subdirectory;
@@ -29,11 +37,15 @@ hidden.
 ## Publish
 
 The Fly.io app is `vantage-landing`, serving the website at
-<https://vantage-landing.fly.dev>. From the repository root, with `fly` installed
-and authenticated to the account that owns the app:
+<https://vantage-landing.fly.dev>. The [deploy workflow](.github/workflows/deploy.yml)
+publishes `main` once a maintainer sets the repository variable `DEPLOY_ENABLED`
+to `true` and the secret `FLY_API_TOKEN` to a deploy token for the app
+(`fly tokens create deploy -a vantage-landing`); it can also be run by hand from
+the Actions tab. To deploy from a computer instead, run this from the repository
+root with `fly` installed and signed in to the account that owns the app:
 
 ```sh
-fly deploy ./site --remote-only --ha=false
+fly deploy --remote-only --ha=false
 ```
 
 The remote builder uses [`Dockerfile`](Dockerfile) and [`Caddyfile`](Caddyfile) to
@@ -46,8 +58,8 @@ on the next request; `--ha=false` avoids creating a spare machine.
 To inspect the deployment:
 
 ```sh
-fly status --config site/fly.toml
-fly checks list --config site/fly.toml
+fly status
+fly checks list
 ```
 
 The public files can also be deployed to another static website host with no
@@ -69,4 +81,6 @@ directory. Deployment is separate from the iPhone app and analysis pipeline.
 
 To verify a change, check desktop and mobile layouts, keyboard navigation, the
 FAQ disclosures, replay controls, and that every early access link opens the
-configured form. The website does not require the Python or Swift test suites.
+configured form. CI builds the production container, checks that Caddy serves
+the page and every asset byte for byte, and validates the HTML; run the same
+validation locally with `npx html-validate index.html`.

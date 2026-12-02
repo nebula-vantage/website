@@ -1,0 +1,9 @@
+# Check text files out with LF line endings on every platform.
+* text=auto eol=lf
+
+*.woff2 binary
+*.png binary
+*.svg text
+
+# Generated lockfile: collapse it in pull request diffs.
+package-lock.json linguist-generated=true
