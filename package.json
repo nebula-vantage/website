@@ -8,9 +8,12 @@
   },
   "scripts": {
     "validate": "html-validate index.html",
-    "check": "html-validate index.html && node --check script.js && node --check config.js"
+    "check": "html-validate index.html && node --check script.js && node --check config.js",
+    "test": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "html-validate": "11.24.0"
   }
 }

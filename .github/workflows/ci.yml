@@ -72,10 +72,32 @@ jobs:
             fi
           done
 
+  browser:
+    name: Browser and accessibility tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the desktop and phone tests
+        run: npx playwright test
+
   ci-result:
     name: CI result
     if: always()
-    needs: [html, container]
+    needs: [html, container, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
