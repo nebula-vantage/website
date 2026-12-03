@@ -34,6 +34,22 @@ test("has no serious or critical accessibility violations", async ({ page }) => 
   expect(serious).toEqual([]);
 });
 
+test("footer links open the App Store privacy and support pages", async ({ page }) => {
+  const problems = watchForProblems(page);
+  for (const [link, path, heading] of [
+    ["Privacy", "privacy.html", "Vantage for iPhone privacy policy"],
+    ["Support", "support.html", "Vantage support"],
+  ]) {
+    await page.goto("/");
+    await page.getByRole("contentinfo").getByRole("link", { name: link, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/${path}$`));
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("link", { name: "vantage@bunch.games" }))
+      .toHaveAttribute("href", "mailto:vantage@bunch.games");
+  }
+  expect(problems).toEqual([]);
+});
+
 test("every in-page link has a target", async ({ page }) => {
   await page.goto("/");
   const missing = await page.$$eval('a[href^="#"]', (links) =>

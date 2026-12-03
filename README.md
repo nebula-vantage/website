@@ -34,6 +34,10 @@ If the URL is removed or invalid, navigation and hero links lead to the early
 access section, which says signup is unavailable; the final signup button stays
 hidden.
 
+## iPhone privacy and support
+
+[`privacy.html`](privacy.html) describes the app’s local video processing and sharing. [`support.html`](support.html) covers recording, analysis and sharing and links to `vantage@bunch.games`. Both pages ship in the Caddy image. After deploying, check that both paths return HTTP 200 on the public site.
+
 ## Publish
 
 The Fly.io app is `vantage-landing`, serving the website at

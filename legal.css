@@ -1,0 +1,16 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #17212c;
+  background: #f5f6f8;
+}
+body { margin: 0; line-height: 1.6; }
+header, main, footer { max-width: 44rem; margin: 0 auto; padding: 1.5rem; }
+header, footer { padding-block: 1rem; }
+main { background: #fff; border-block: 1px solid #dce0e6; }
+h1, h2 { line-height: 1.2; }
+h1 { font-size: clamp(1.75rem, 6vw, 2.6rem); margin-top: 0; }
+h2 { font-size: 1.2rem; margin-top: 1.75rem; }
+a { color: #994005; text-underline-offset: 0.18em; }
+.brand { color: #17212c; font-size: 1.5rem; font-weight: 800; text-decoration: none; }
+.brand span { color: #b34700; }

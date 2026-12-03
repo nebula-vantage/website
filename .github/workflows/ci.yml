@@ -60,7 +60,7 @@ jobs:
             exit 1
           fi
           cmp index.html "$RUNNER_TEMP/homepage"
-          for asset in styles.css script.js config.js assets/favicon.svg assets/fonts/*.woff2; do
+          for asset in styles.css script.js config.js privacy.html support.html legal.css assets/favicon.svg assets/fonts/*.woff2; do
             curl --fail --silent --show-error "$base/$asset" | cmp - "$asset"
           done
           # Only the public files are served: the server config and docs stay private.
