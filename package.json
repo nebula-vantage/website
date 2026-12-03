@@ -7,8 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "validate": "html-validate index.html",
-    "check": "html-validate index.html && node --check script.js && node --check config.js",
+    "validate": "html-validate index.html privacy.html support.html",
+    "check": "npm run validate && node --check script.js && node --check config.js",
     "test": "playwright test"
   },
   "devDependencies": {
