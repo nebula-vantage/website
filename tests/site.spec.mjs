@@ -3,14 +3,33 @@ import { expect, test } from "@playwright/test";
 
 const APP_STORE_URL = "https://apps.apple.com/app/vantage-sports-tracking/id6837430982";
 
-/** Collects page errors, console errors and warnings, and failed or 4xx/5xx requests. */
+/**
+ * Collects page errors, console errors and warnings, and failed or 4xx/5xx requests.
+ * A request cancelled because its page is being left is not a failure: clicking a
+ * footer link scrolls lazy images into view, and the navigation aborts them
+ * (net::ERR_ABORTED), whether they started just before or just after the click.
+ */
 function watchForProblems(page) {
   const problems = [];
+  // Main-frame navigations started so far, and how many had started when the current page committed.
+  let navigations = 0;
+  let currentPage = 0;
+  const pageOfRequest = new WeakMap();
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) navigations += 1;
+    pageOfRequest.set(request, currentPage);
+  });
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) currentPage = navigations;
+  });
   page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
   page.on("console", (message) => {
     if (["error", "warning"].includes(message.type())) problems.push(`console ${message.type()}: ${message.text()}`);
   });
-  page.on("requestfailed", (request) => problems.push(`request failed: ${request.url()}`));
+  page.on("requestfailed", (request) => {
+    const leftThePage = request.failure()?.errorText === "net::ERR_ABORTED" && navigations > pageOfRequest.get(request);
+    if (!leftThePage) problems.push(`request failed: ${request.url()}`);
+  });
   page.on("response", (response) => {
     if (response.status() >= 400) problems.push(`HTTP ${response.status()}: ${response.url()}`);
   });
@@ -113,6 +132,28 @@ test("footer links open the App Store privacy and support pages", async ({ page 
       .toHaveAttribute("href", "mailto:vantage@bunch.games");
   }
   expect(problems).toEqual([]);
+});
+
+test("leaving the page isn't a problem, but broken or aborted assets still are", async ({ page }) => {
+  const problems = watchForProblems(page);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  // Slow images and the next page down so lazy images are still loading when the click leaves.
+  await page.route("**/*.webp", async (route) => {
+    await wait(1_000);
+    await route.continue().catch(() => {});
+  });
+  await page.route("**/privacy.html", async (route) => {
+    await wait(500);
+    await route.continue();
+  });
+  await page.route("**/assets/screens/games.webp", (route) => route.abort("aborted"));
+  await page.route("**/assets/app-store-badge.svg", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Privacy", exact: true }).click();
+  await expect(page).toHaveURL(/\/privacy\.html$/);
+  expect(problems).toContainEqual(expect.stringMatching(/^request failed: .*\/assets\/screens\/games\.webp$/));
+  expect(problems).toContainEqual(expect.stringMatching(/^HTTP 404: .*\/assets\/app-store-badge\.svg$/));
+  expect(problems.filter((problem) => /^request failed: .*(court-position|landing-spots|app-icon)\.webp$/.test(problem))).toEqual([]);
 });
 
 test("every in-page link has a target", async ({ page }) => {
