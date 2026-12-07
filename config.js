@@ -1,5 +1,6 @@
-// Public URL of the existing signup form.
-// All early access links share this destination. No signup data is collected here.
+// Public URL of the optional player survey, shown as a quiet link under the
+// final App Store button. Leave it empty to hide the link. No answers are
+// collected on this website.
 window.VANTAGE_CONFIG = {
-  signupUrl: "https://vantage-player-survey.anofdv3fe.chatgpt.site",
+  surveyUrl: "https://vantage-player-survey.anofdv3fe.chatgpt.site",
 };

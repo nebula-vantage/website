@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   font-family: system-ui, sans-serif;
   color: #17212c;
   background: #f5f6f8;
@@ -14,3 +14,11 @@ h2 { font-size: 1.2rem; margin-top: 1.75rem; }
 a { color: #994005; text-underline-offset: 0.18em; }
 .brand { color: #17212c; font-size: 1.5rem; font-weight: 800; text-decoration: none; }
 .brand span { color: #b34700; }
+
+@media (prefers-color-scheme: dark) {
+  :root { color: #f1f4f7; background: #0e1116; }
+  main { background: #161a20; border-color: #2a2e34; }
+  a { color: #f08a4b; }
+  .brand { color: #f1f4f7; }
+  .brand span { color: #e8590c; }
+}
