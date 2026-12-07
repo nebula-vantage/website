@@ -3,6 +3,8 @@
 
 *.woff2 binary
 *.png binary
+*.webp binary
+*.jpg binary
 *.svg text
 
 # Generated lockfile: collapse it in pull request diffs.

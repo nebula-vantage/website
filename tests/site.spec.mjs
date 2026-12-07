@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+const APP_STORE_URL = "https://apps.apple.com/app/vantage-sports-tracking/id6837430982";
+
 /** Collects page errors, console errors and warnings, and failed or 4xx/5xx requests. */
 function watchForProblems(page) {
   const problems = [];
@@ -23,15 +25,78 @@ test("loads without errors, warnings or broken requests", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test("has no serious or critical accessibility violations", async ({ page }) => {
+for (const colorScheme of ["light", "dark"]) {
+  test.describe(`in the ${colorScheme} color scheme`, () => {
+    test.use({ colorScheme });
+
+    for (const path of ["/", "/privacy.html", "/support.html"]) {
+      test(`${path} has no serious or critical accessibility violations`, async ({ page }) => {
+        await page.goto(path);
+        // Make sure the page really switched themes before checking contrast.
+        const background = await page.evaluate(() => {
+          const body = getComputedStyle(document.body).backgroundColor;
+          return body === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.documentElement).backgroundColor : body;
+        });
+        expect(background).toBe(colorScheme === "dark" ? "rgb(14, 17, 22)" : "rgb(245, 246, 248)");
+        // Open every FAQ answer so its text and links are checked too.
+        await page.evaluate(() => document.querySelectorAll("details").forEach((details) => { details.open = true; }));
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+          .analyze();
+        const serious = results.violations
+          .filter((violation) => ["serious", "critical"].includes(violation.impact))
+          .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
+        expect(serious).toEqual([]);
+      });
+    }
+  });
+}
+
+test("App Store links point at the Vantage listing", async ({ page }) => {
   await page.goto("/");
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  const serious = results.violations
-    .filter((violation) => ["serious", "critical"].includes(violation.impact))
-    .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
-  expect(serious).toEqual([]);
+  const hrefs = await page.locator('a[href*="apps.apple.com"]').evaluateAll((links) => links.map((link) => link.href));
+  expect(hrefs.length).toBeGreaterThanOrEqual(3);
+  for (const href of hrefs) expect(href).toBe(APP_STORE_URL);
+  await expect(page.locator("[data-app-store-link]")).toHaveCount(hrefs.length);
+  const badges = page.getByRole("main").getByRole("link", { name: "Download on the App Store" });
+  await expect(badges).toHaveCount(2);
+  for (const badge of await badges.all()) {
+    await expect(badge.locator("img")).toHaveAttribute("src", "assets/app-store-badge.svg");
+  }
+  await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute("content", "app-id=6837430982");
+});
+
+test("the first screen says what Vantage is and shows the App Store badge", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Review your pickleball games from one phone video.");
+  await expect(page.getByRole("main").getByRole("link", { name: "Download on the App Store" }).first()).toBeInViewport();
+  if (testInfo.project.name === "phone") {
+    await expect(page.getByRole("list", { name: "Privacy at a glance" })).toBeInViewport();
+  }
+});
+
+test("every image loads and every screenshot has alt text", async ({ page }) => {
+  const problems = watchForProblems(page);
+  await page.goto("/");
+  await page.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach((img) => { img.loading = "eager"; }));
+  const images = page.locator("img");
+  expect(await images.count()).toBeGreaterThanOrEqual(8);
+  for (const image of await images.all()) {
+    await expect.poll(() => image.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  }
+  const screenshots = await page.locator(".device img").evaluateAll((all) => all.map((img) => img.alt.trim()));
+  expect(screenshots).toHaveLength(5);
+  for (const alt of screenshots) expect(alt.length).toBeGreaterThan(20);
+  expect(problems).toEqual([]);
+});
+
+test("the survey link opens the configured survey", async ({ page }) => {
+  await page.goto("/");
+  const configured = await page.evaluate(() => new URL(window.VANTAGE_CONFIG.surveyUrl).href);
+  const link = page.locator("[data-survey-link]");
+  await expect(link).toHaveCount(1);
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", configured);
 });
 
 test("footer links open the App Store privacy and support pages", async ({ page }) => {
@@ -58,33 +123,6 @@ test("every in-page link has a target", async ({ page }) => {
       .filter((href) => href.length > 1 && !document.getElementById(decodeURIComponent(href.slice(1)))),
   );
   expect(missing).toEqual([]);
-});
-
-test("early access links open the configured signup form", async ({ page }) => {
-  await page.goto("/");
-  const configured = await page.evaluate(() => new URL(window.VANTAGE_CONFIG.signupUrl).href);
-  const links = page.locator("[data-signup-link]");
-  expect(await links.count()).toBeGreaterThan(0);
-  for (const href of await links.evaluateAll((all) => all.map((link) => link.href))) {
-    expect(href).toBe(configured);
-  }
-  await expect(page.locator("[data-signup-pending]")).toBeHidden();
-});
-
-test("the illustrated replay plays, pauses and scrubs", async ({ page }) => {
-  await page.goto("/");
-  const play = page.locator(".play-button");
-  const slider = page.locator("#replay-progress");
-  await play.scrollIntoViewIfNeeded();
-  await expect(play).toHaveAttribute("aria-pressed", "false");
-  const start = Number(await slider.inputValue());
-  await play.click();
-  await expect(play).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(start);
-  await play.click();
-  await expect(play).toHaveAttribute("aria-pressed", "false");
-  await slider.fill("60");
-  await expect(page.locator("#current-time")).toHaveText("00:06");
 });
 
 test("fits the screen without sideways scrolling", async ({ page }) => {

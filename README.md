@@ -3,10 +3,12 @@
 [![CI](https://github.com/nebula-vantage/website/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nebula-vantage/website/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The website at <https://vantage-landing.fly.dev>: a standalone, responsive page
-for [Vantage](https://github.com/nebula-vantage/vantage). Plain HTML, CSS, and
-JavaScript; there is no package install or build step. Fonts are served locally,
-with their SIL Open Font Licenses in `assets/fonts/`.
+The website at <https://vantage-landing.fly.dev>: the landing page for
+[Vantage: Sports Tracking](https://apps.apple.com/app/vantage-sports-tracking/id6837430982),
+the iPhone app on the App Store, built from
+[nebula-vantage/vantage](https://github.com/nebula-vantage/vantage). Plain HTML,
+CSS, and JavaScript; there is no package install or build step. Fonts are served
+locally, with their SIL Open Font Licenses in `assets/fonts/`.
 
 This repository was split out of `site/` in
 [nebula-vantage/vantage](https://github.com/nebula-vantage/vantage) with its
@@ -18,21 +20,46 @@ From the repository root:
 
 ```sh
 python3 -m http.server 4173 --bind 127.0.0.1
+# or, without Python:
+npx http-server -p 4173 -a 127.0.0.1 -c-1 .
 ```
 
 Open <http://localhost:4173>. The page can also be hosted under a subdirectory;
 asset paths are relative.
 
-## Connect the signup form
+## App Store and survey links
 
-Set `signupUrl` in [`config.js`](config.js) to the public HTTP or HTTPS URL of the
-existing signup form. All four early access links use that destination, in the
-same tab. This website does not collect or store signup details.
+Every call to action opens the App Store listing,
+<https://apps.apple.com/app/vantage-sports-tracking/id6837430982>, which
+redirects to the visitor’s storefront: the header’s Get the app button, the
+badges in the hero and the closing section, and the footer. They are plain links
+in [`index.html`](index.html) marked `data-app-store-link`, so they work without
+JavaScript. The `apple-itunes-app` meta tag shows Safari’s Smart App Banner on
+iPhone.
 
-The page links to the [Vantage player survey](https://vantage-player-survey.anofdv3fe.chatgpt.site).
-If the URL is removed or invalid, navigation and hero links lead to the early
-access section, which says signup is unavailable; the final signup button stays
-hidden.
+The badges use Apple’s official black “Download on the App Store” artwork
+(`assets/app-store-badge.svg`, from the
+[App Store marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/)),
+unmodified, at least 40 px tall, with no hover effect.
+
+`surveyUrl` in [`config.js`](config.js) is the optional
+[player survey](https://vantage-player-survey.anofdv3fe.chatgpt.site), shown as a
+quiet link under the closing App Store badge. Leave it empty to hide the link;
+an invalid URL also hides it and logs a warning. This website does not collect
+or store survey answers.
+
+## Screenshots
+
+The phone screens in `assets/screens/` are the App Store listing’s own
+screenshots, resized to 800 px wide WebP (about 40–70 KB each). The sample game
+in them uses synthetic footage, as the app labels it. To show newer screens,
+replace the files with the same names and a similar aspect ratio (about
+0.46, width to height): `games`, `sample-game`, `court-stats`,
+`landing-spots` and `court-position`. Then update each image’s `alt` text in
+`index.html` and the link preview, `assets/social-card.jpg` (1200 × 630). The
+phone frame is drawn in CSS, and no captions or marketing copy are baked into the
+images. CI checks that Caddy serves each file byte for byte: list any new asset in
+the container job of [`ci.yml`](.github/workflows/ci.yml).
 
 ## iPhone privacy and support
 
@@ -41,7 +68,7 @@ hidden.
 ## Publish
 
 The Fly.io app is `vantage-landing`, serving the website at
-<https://vantage-landing.fly.dev>. The [deploy workflow](.github/workflows/deploy.yml)
+<https://vantage-landing.fly.dev>. The [CI workflow](.github/workflows/ci.yml)’s deploy job
 publishes `main` once a maintainer sets the repository variable `DEPLOY_ENABLED`
 to `true` and the secret `FLY_API_TOKEN` to a deploy token for the app
 (`fly tokens create deploy -a vantage-landing`); it can also be run by hand from
@@ -72,24 +99,32 @@ directory. Deployment is separate from the iPhone app and analysis pipeline.
 
 ## Page behavior
 
-- The court replay is an illustration, labeled as such. It does not use match
-  recordings or imply that the example is an actual analysis result.
-- Play/pause, the timeline, and the player/ball overlay toggles are interactive.
-  Replay starts only after a click and pauses when it leaves the viewport or
-  the browser tab is hidden.
-- FAQs use native HTML disclosures. Navigation, content, and disclosures work
-  without JavaScript; signup configuration and replay controls require it.
-- Reduced-motion preferences disable smooth scrolling and hover transitions.
-- Copy describes current iPhone features; it does not promise unreleased match
-  statistics, pricing, or an App Store launch date.
+- Copy describes the iPhone app as shipped on the App Store and matches the
+  [privacy policy](privacy.html): videos are analysed on the iPhone and never
+  uploaded for processing, no account is needed, and there are no ads or
+  tracking. The page does not claim that nothing ever leaves the phone, since
+  some builds offer optional anonymous usage reporting. Stats are described as
+  estimates, not official scores, line calls or paddle-hit counts.
+- The open-source desktop app (3D replay and AI coaching) appears only in one
+  FAQ answer, labelled as separate from the iPhone app, with a link to GitHub.
+- Light and dark themes follow the system setting (`prefers-color-scheme`),
+  with matching `theme-color` values. Colors match the iPhone app’s tokens.
+  The privacy and support pages follow the system theme too.
+- FAQs use native HTML disclosures. Everything works without JavaScript except
+  the survey link and the copyright year.
+- Reduced-motion preferences disable smooth scrolling and transitions. Nothing
+  on the page animates on its own.
 
-To verify a change, check desktop and mobile layouts, keyboard navigation, the
-FAQ disclosures, replay controls, and that every early access link opens the
-configured form. CI builds the production container, checks that Caddy serves
+To verify a change, check desktop and phone layouts in light and dark, keyboard
+navigation, the FAQ disclosures, and that every App Store link opens the
+listing. CI builds the production container, checks that Caddy serves
 the page and every asset byte for byte, and validates the HTML; run the same
 validation locally with `npx html-validate index.html`. Browser tests
 ([`tests/site.spec.mjs`](tests/site.spec.mjs)) load the page in desktop and phone
 Chromium and fail on console errors, broken requests, serious accessibility
-violations (axe), dead in-page links, signup links that miss the configured form,
-a broken replay control or sideways scrolling; run them with `npm ci`,
-`npx playwright install chromium` and `npm test`.
+violations (axe, in light and dark, on all three pages), App Store links that
+miss the listing, a first screen without the headline and App Store badge,
+images that fail to load or screenshots without alt text, a survey link that
+misses `surveyUrl`, dead in-page links or sideways scrolling; run them with
+`npm ci`, `npx playwright install chromium` and `npm test`. Outside CI, the tests
+reuse a server already listening on port 4173 instead of starting Python.
